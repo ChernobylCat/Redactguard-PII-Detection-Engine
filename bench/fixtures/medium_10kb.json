@@ -1,0 +1,87 @@
+{
+    "users": [
+        {
+            "id": 1,
+            "name": "Alice Johnson",
+            "email": "alice.johnson@example.com",
+            "phone": "+6281234567890",
+            "nik": "3275014501900001",
+            "address": {
+                "street": "123 Main St",
+                "city": "Jakarta",
+                "zip": "12345"
+            }
+        },
+        {
+            "id": 2,
+            "name": "Bob Smith",
+            "email": "bob.smith@company.org",
+            "phone": "+6289876543210",
+            "nik": "3201014501850002",
+            "address": {
+                "street": "456 Oak Ave",
+                "city": "Bandung",
+                "zip": "40123"
+            }
+        },
+        {
+            "id": 3,
+            "name": "Charlie Brown",
+            "email": "charlie@test.co.id",
+            "phone": "081122334455",
+            "nik": "1101014501750003",
+            "address": {
+                "street": "789 Pine Rd",
+                "city": "Surabaya",
+                "zip": "60234"
+            }
+        }
+    ],
+    "payment": {
+        "card_number": "4532015112830366",
+        "card_holder": "Alice Johnson",
+        "expiry": "12/26",
+        "cvv": "123"
+    },
+    "metadata": {
+        "created_at": "2024-01-15T10:30:00Z",
+        "updated_at": "2024-01-16T14:22:00Z",
+        "version": "1.0.0",
+        "source": "api",
+        "request_id": "req-abc123def456"
+    },
+    "orders": [
+        {
+            "order_id": "ORD-001",
+            "amount": 150000,
+            "currency": "IDR",
+            "items": [
+                "Product A",
+                "Product B"
+            ]
+        },
+        {
+            "order_id": "ORD-002",
+            "amount": 275000,
+            "currency": "IDR",
+            "items": [
+                "Product C"
+            ]
+        }
+    ],
+    "preferences": {
+        "newsletter": true,
+        "notifications": {
+            "email": true,
+            "sms": false,
+            "push": true
+        },
+        "language": "id",
+        "timezone": "Asia/Jakarta"
+    },
+    "audit": {
+        "ip_address": "203.0.113.42",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+        "session_id": "sess_xyz789"
+    }
+}

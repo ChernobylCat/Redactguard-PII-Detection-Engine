@@ -1,0 +1,74 @@
+# RedactGuard Sidecar Dockerfile
+# Multi-stage build for minimal image size
+
+# Stage 1: Build Rust engine
+FROM rust:1.75-slim-bookworm AS rust-builder
+
+WORKDIR /build
+
+# Install build dependencies
+RUN apt-get update && apt-get install -y \
+    pkg-config \
+    libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy Rust source
+COPY engine/ ./
+
+# Build release binary
+RUN cargo build --release --lib
+
+# Stage 2: Build Go API
+FROM golang:1.22-bookworm AS go-builder
+
+WORKDIR /build
+
+# Copy Go source
+COPY api/ ./
+
+# Copy built Rust library from previous stage
+COPY --from=rust-builder /build/target/release/libredact_engine.so /usr/local/lib/
+COPY --from=rust-builder /build/target/release/libredact_engine.a /usr/local/lib/
+
+# Set library path for CGO
+ENV CGO_ENABLED=1
+ENV CGO_LDFLAGS="-L/usr/local/lib -lredact_engine -ldl -lm -lpthread"
+
+# Download dependencies
+RUN go mod download
+
+# Build
+RUN go build -ldflags="-s -w" -o /redactguard ./cmd/server
+
+# Stage 3: Final minimal image
+FROM debian:bookworm-slim
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -r -u 65534 -g nogroup redactguard
+
+# Copy binaries and libraries
+COPY --from=go-builder /redactguard /usr/local/bin/redactguard
+COPY --from=rust-builder /build/target/release/libredact_engine.so /usr/local/lib/
+
+# Set library path
+ENV LD_LIBRARY_PATH=/usr/local/lib
+
+# Create config directory
+RUN mkdir -p /etc/redactguard && chown redactguard /etc/redactguard
+
+# Switch to non-root user
+USER redactguard
+
+# Expose ports
+EXPOSE 7070 7071 9090
+
+# Health check
+HEALTHCHECK --interval=10s --timeout=2s --start-period=5s --retries=3 \
+    CMD ["/usr/local/bin/redactguard", "--health-check"]
+
+# Default command
+ENTRYPOINT ["/usr/local/bin/redactguard"]
+CMD ["--config=/etc/redactguard/config.json", "--http-addr=:7070", "--metrics-addr=:9090"]

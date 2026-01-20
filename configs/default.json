@@ -1,0 +1,82 @@
+{
+  "$schema": "https://redactguard.io/schema/v1/config.json",
+  "version": "1.0",
+  "scanner": {
+    "max_input_size_bytes": 1048576,
+    "timeout_ms": 50,
+    "parallel_threshold_bytes": 10240
+  },
+  "rules": [
+    {
+      "id": "email",
+      "type": "EMAIL",
+      "enabled": true,
+      "action": "MASK",
+      "mask_config": {
+        "show_first": 1,
+        "show_last": 0,
+        "mask_char": "*",
+        "preserve_domain": true
+      }
+    },
+    {
+      "id": "credit_card",
+      "type": "CREDIT_CARD",
+      "enabled": true,
+      "action": "HASH",
+      "hash_config": {
+        "algorithm": "SHA256",
+        "salt_from_env": "REDACT_SALT",
+        "truncate": 12
+      }
+    },
+    {
+      "id": "nik",
+      "type": "ID_CARD_ID",
+      "enabled": true,
+      "action": "MASK",
+      "mask_config": {
+        "show_first": 6,
+        "show_last": 0,
+        "mask_char": "X"
+      }
+    },
+    {
+      "id": "phone_id",
+      "type": "PHONE_ID",
+      "enabled": true,
+      "action": "DROP"
+    },
+    {
+      "id": "ip_address",
+      "type": "IP_ADDRESS",
+      "enabled": true,
+      "action": "MASK",
+      "mask_config": {
+        "show_first": 0,
+        "show_last": 0,
+        "mask_char": "X"
+      }
+    },
+    {
+      "id": "jwt",
+      "type": "JWT",
+      "enabled": true,
+      "action": "DROP"
+    },
+    {
+      "id": "aws_key",
+      "type": "AWS_KEY",
+      "enabled": true,
+      "action": "DROP"
+    }
+  ],
+  "field_overrides": {
+    "$.user.public_email": {
+      "action": "PRESERVE"
+    },
+    "$.debug.*": {
+      "action": "DROP_FIELD"
+    }
+  }
+}

@@ -1,0 +1,122 @@
+syntax = "proto3";
+
+package redactguard.v1;
+
+option go_package = "github.com/redactguard/api/gen/go/redactguard/v1";
+
+// ScrubService provides PII detection and redaction
+service ScrubService {
+  // Scrub removes PII from a JSON payload
+  rpc Scrub(ScrubRequest) returns (ScrubResponse);
+
+  // ScrubStream handles large payloads via streaming
+  rpc ScrubStream(stream ScrubChunk) returns (stream ScrubChunk);
+
+  // ScrubBatch processes multiple payloads in a single call
+  rpc ScrubBatch(ScrubBatchRequest) returns (ScrubBatchResponse);
+}
+
+// ScrubRequest is the request for a single scrub operation
+message ScrubRequest {
+  // Raw JSON payload to scrub
+  bytes payload = 1;
+
+  // Optional: override default rules for this request
+  repeated string rules = 2;
+
+  // Whether to include detailed redaction metadata
+  bool include_metadata = 3;
+}
+
+// ScrubResponse is the response from a scrub operation
+message ScrubResponse {
+  // The scrubbed JSON payload
+  bytes payload = 1;
+
+  // List of redactions performed
+  repeated Redaction redactions = 2;
+
+  // Processing duration in nanoseconds
+  uint64 duration_ns = 3;
+}
+
+// Redaction describes a single redaction that was performed
+message Redaction {
+  // JSONPath to the redacted field (e.g., "$.user.email")
+  string path = 1;
+
+  // Rule that triggered the redaction (e.g., "EMAIL", "CREDIT_CARD")
+  string rule = 2;
+
+  // Action that was applied (e.g., "MASK", "HASH", "DROP")
+  string action = 3;
+
+  // Original length of the value
+  uint32 original_length = 4;
+}
+
+// ScrubChunk is used for streaming large payloads
+message ScrubChunk {
+  // Chunk of JSON data
+  bytes data = 1;
+
+  // Whether this is the final chunk
+  bool is_final = 2;
+
+  // Sequence number for ordering
+  uint32 sequence = 3;
+}
+
+// ScrubBatchRequest processes multiple payloads at once
+message ScrubBatchRequest {
+  // List of JSON payloads to scrub
+  repeated bytes payloads = 1;
+
+  // Optional: override default rules for all payloads
+  repeated string rules = 2;
+}
+
+// ScrubBatchResponse contains results for all payloads
+message ScrubBatchResponse {
+  // Scrubbed payloads in the same order as the request
+  repeated bytes payloads = 1;
+
+  // Total processing duration for all payloads
+  uint64 total_duration_ns = 2;
+
+  // Number of redactions across all payloads
+  uint32 total_redactions = 3;
+}
+
+// ConfigService provides configuration management
+service ConfigService {
+  // GetConfig returns the current configuration
+  rpc GetConfig(GetConfigRequest) returns (GetConfigResponse);
+
+  // ReloadConfig triggers a configuration reload
+  rpc ReloadConfig(ReloadConfigRequest) returns (ReloadConfigResponse);
+}
+
+// GetConfigRequest is empty for now
+message GetConfigRequest {}
+
+// GetConfigResponse contains the current config
+message GetConfigResponse {
+  // Configuration version
+  string version = 1;
+
+  // Number of active rules
+  int32 active_rules = 2;
+}
+
+// ReloadConfigRequest is empty for now
+message ReloadConfigRequest {}
+
+// ReloadConfigResponse indicates reload result
+message ReloadConfigResponse {
+  // Whether the reload was successful
+  bool success = 1;
+
+  // Error message if reload failed
+  string error = 2;
+}

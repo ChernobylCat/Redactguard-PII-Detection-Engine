@@ -1,0 +1,83 @@
+{
+    "company": {
+        "name": "Acme Corporation",
+        "founded": 1985,
+        "industry": "Technology"
+    },
+    "products": [
+        {
+            "id": "PROD-001",
+            "name": "Widget Pro",
+            "price": 99.99,
+            "currency": "USD",
+            "description": "A professional-grade widget for enterprise use",
+            "categories": [
+                "hardware",
+                "enterprise",
+                "professional"
+            ]
+        },
+        {
+            "id": "PROD-002",
+            "name": "Gadget Lite",
+            "price": 49.99,
+            "currency": "USD",
+            "description": "A lightweight gadget for personal use",
+            "categories": [
+                "hardware",
+                "consumer",
+                "personal"
+            ]
+        },
+        {
+            "id": "PROD-003",
+            "name": "Service Plus",
+            "price": 199.99,
+            "currency": "USD",
+            "description": "Premium support and maintenance service",
+            "categories": [
+                "service",
+                "enterprise",
+                "support"
+            ]
+        }
+    ],
+    "statistics": {
+        "total_users": 150000,
+        "active_users": 85000,
+        "monthly_revenue": 2500000,
+        "growth_rate": 15.5
+    },
+    "locations": [
+        {
+            "name": "Headquarters",
+            "city": "San Francisco",
+            "country": "USA",
+            "employees": 500
+        },
+        {
+            "name": "Research Center",
+            "city": "Boston",
+            "country": "USA",
+            "employees": 150
+        },
+        {
+            "name": "Asia Pacific Office",
+            "city": "Singapore",
+            "country": "Singapore",
+            "employees": 75
+        }
+    ],
+    "config": {
+        "features": {
+            "dark_mode": true,
+            "beta_features": false,
+            "analytics": true
+        },
+        "limits": {
+            "max_file_size": 10485760,
+            "max_requests_per_minute": 1000,
+            "timeout_seconds": 30
+        }
+    }
+}

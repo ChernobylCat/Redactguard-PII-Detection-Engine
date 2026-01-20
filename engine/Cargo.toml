@@ -1,0 +1,56 @@
+[package]
+name = "redact_engine"
+version = "0.1.0"
+edition = "2021"
+authors = ["RedactGuard Team"]
+description = "High-performance PII detection and redaction engine"
+license = "MIT"
+
+[lib]
+name = "redact_engine"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Pattern matching
+aho-corasick = "1.1"
+regex-automata = { version = "0.4", features = ["dfa", "dfa-build", "dfa-search", "perf-literal"] }
+
+# JSON parsing with SIMD
+simd-json = "0.13"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Thread-safe atomic swaps
+arc-swap = "1.7"
+
+# Hashing
+sha2 = "0.10"
+hex = "0.4"
+
+# Security - zero memory on drop
+zeroize = { version = "1.7", features = ["derive"] }
+
+# Error handling
+thiserror = "1.0"
+
+# Logging
+tracing = "0.1"
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+proptest = "1.4"
+
+[[bench]]
+name = "scanner_bench"
+harness = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = 3
+
+[profile.bench]
+lto = true
+codegen-units = 1

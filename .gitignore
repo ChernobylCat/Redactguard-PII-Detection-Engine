@@ -1,0 +1,40 @@
+# Auto-generated .gitignore for types: Go, Rust
+# Go
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with 'go test -c'
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# Project-specific bin/
+bin/
+
+# Dependency directories (remove the comment below to include it)
+vendor/
+
+# Go workspace file
+go.work
+
+# Env
+.env
+.DS_Store
+thumbs.db
+# Rust
+/target
+**/*.rs.bk
+Cargo.lock
+# (Cargo.lock is usually kept for apps, ignored for libs. Defaulting to keep, but removing /target is key)
+# Actually, for standard safety, we will NOT ignore Cargo.lock here by default as per Rust best practices for binaries, 
+# but we DEFINITELY ignore target/
+debug/
+release/
+.env
+.DS_Store
+thumbs.db

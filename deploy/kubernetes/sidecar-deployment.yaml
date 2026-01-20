@@ -1,0 +1,299 @@
+# Kubernetes Sidecar Deployment for RedactGuard
+#
+# This manifest demonstrates how to deploy RedactGuard as a sidecar
+# alongside your application in Kubernetes.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: redactguard
+  labels:
+    app.kubernetes.io/name: redactguard
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redactguard-config
+  namespace: redactguard
+  labels:
+    app.kubernetes.io/name: redactguard
+data:
+  config.json: |
+    {
+      "version": "1.0",
+      "scanner": {
+        "max_input_size_bytes": 1048576,
+        "timeout_ms": 50,
+        "parallel_threshold_bytes": 10240
+      },
+      "rules": [
+        {
+          "id": "email",
+          "type": "EMAIL",
+          "enabled": true,
+          "action": "MASK",
+          "mask_config": {
+            "show_first": 1,
+            "preserve_domain": true
+          }
+        },
+        {
+          "id": "credit_card",
+          "type": "CREDIT_CARD",
+          "enabled": true,
+          "action": "HASH",
+          "hash_config": {
+            "algorithm": "SHA256",
+            "salt_from_env": "REDACT_SALT",
+            "truncate": 12
+          }
+        },
+        {
+          "id": "nik",
+          "type": "ID_CARD_ID",
+          "enabled": true,
+          "action": "MASK",
+          "mask_config": {
+            "show_first": 6,
+            "mask_char": "X"
+          }
+        },
+        {
+          "id": "phone_id",
+          "type": "PHONE_ID",
+          "enabled": true,
+          "action": "DROP"
+        }
+      ]
+    }
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: redactguard-salt
+  namespace: redactguard
+  labels:
+    app.kubernetes.io/name: redactguard
+type: Opaque
+data:
+  # Base64 encoded salt - CHANGE THIS IN PRODUCTION
+  # echo -n "your-secret-salt-here" | base64
+  salt: eW91ci1zZWNyZXQtc2FsdC1oZXJl
+
+---
+# Example application with RedactGuard sidecar
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-application
+  namespace: default
+  labels:
+    app: my-application
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: my-application
+  template:
+    metadata:
+      labels:
+        app: my-application
+      annotations:
+        # Prometheus scraping
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        # Main application container
+        - name: app
+          image: my-app:latest
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            # Point to sidecar on localhost
+            - name: REDACTGUARD_URL
+              value: "http://localhost:7070"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+
+        # RedactGuard Sidecar Container
+        - name: redactguard
+          image: redactguard/sidecar:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 7070
+              name: http
+              protocol: TCP
+            - containerPort: 7071
+              name: grpc
+              protocol: TCP
+            - containerPort: 9090
+              name: metrics
+              protocol: TCP
+          args:
+            - "--config=/etc/redactguard/config.json"
+            - "--http-addr=:7070"
+            - "--metrics-addr=:9090"
+            - "--log-level=info"
+          env:
+            - name: REDACT_SALT
+              valueFrom:
+                secretKeyRef:
+                  name: redactguard-salt
+                  key: salt
+          resources:
+            requests:
+              memory: "32Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "200m"
+          volumeMounts:
+            - name: config
+              mountPath: /etc/redactguard
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 7070
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 7070
+            initialDelaySeconds: 1
+            periodSeconds: 5
+            timeoutSeconds: 1
+            failureThreshold: 2
+          securityContext:
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+
+      volumes:
+        - name: config
+          configMap:
+            name: redactguard-config
+            items:
+              - key: config.json
+                path: config.json
+
+      # Pod-level security context
+      securityContext:
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+
+---
+# Service for the application (not the sidecar - it's localhost only)
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-application
+  namespace: default
+spec:
+  selector:
+    app: my-application
+  ports:
+    - port: 80
+      targetPort: 8080
+      name: http
+  type: ClusterIP
+
+---
+# NetworkPolicy to restrict sidecar traffic
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redactguard-sidecar-policy
+  namespace: default
+spec:
+  podSelector:
+    matchLabels:
+      app: my-application
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Allow traffic to application port
+    - ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # Allow DNS
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+    # Allow HTTPS to external services
+    - ports:
+        - protocol: TCP
+          port: 443
+    # Sidecar metrics scraping (internal)
+    - to:
+        - podSelector:
+            matchLabels:
+              app: prometheus
+      ports:
+        - protocol: TCP
+          port: 9090
+
+---
+# PodDisruptionBudget for high availability
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: my-application-pdb
+  namespace: default
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: my-application
+
+---
+# HorizontalPodAutoscaler
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: my-application-hpa
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: my-application
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Pods
+      pods:
+        metric:
+          name: redactguard_requests_total
+        target:
+          type: AverageValue
+          averageValue: "1000"
